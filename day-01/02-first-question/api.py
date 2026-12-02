@@ -40,11 +40,14 @@ def call_model(prompt, show_usage=False):
         response = client.responses.create(
             model=model,
             input=prompt,
-            max_output_tokens=512,
+            max_output_tokens=1024,
             store=False,
         )
     except APIStatusError as error:
-        raise SystemExit(f"API 요청 실패 (HTTP {error.status_code}). 계정과 모델 설정을 확인하세요.") from None
+        detail = getattr(error, "message", "")
+        if not isinstance(detail, str) or not detail.strip():
+            detail = "계정과 모델 설정을 확인하세요."
+        raise SystemExit(f"API 요청 실패 (HTTP {error.status_code}): {detail}") from None
     except APIConnectionError:
         raise SystemExit("API에 연결하지 못했습니다. 인터넷 연결을 확인하세요.") from None
 
@@ -69,7 +72,19 @@ def call_model(prompt, show_usage=False):
                 print("출력 중 추론 토큰:", reasoning)
 
     if not response.output_text or not response.output_text.strip():
-        raise SystemExit("텍스트 답변이 없습니다. 요청과 모델 설정을 확인하세요.")
+        status = getattr(response, "status", "알 수 없음")
+        incomplete_details = getattr(response, "incomplete_details", None)
+        reason = getattr(incomplete_details, "reason", None)
+        if reason == "max_output_tokens":
+            raise SystemExit(
+                "모델 응답이 출력 토큰 한도에 도달해 텍스트가 없습니다. "
+                "OPENAI_MODEL을 계정에서 사용할 수 있는 텍스트 모델로 확인하고 다시 실행하세요."
+            )
+        raise SystemExit(
+            "OpenAI API 응답은 받았지만 텍스트가 비어 있습니다 "
+            f"(상태: {status}, 중단 이유: {reason or '확인되지 않음'}). "
+            "최상위 .env의 OPENAI_MODEL이 계정에서 사용할 수 있는 텍스트 모델인지 확인하세요."
+        )
     return response.output_text
 
 
