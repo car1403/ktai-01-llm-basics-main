@@ -44,10 +44,7 @@ def call_model(prompt, show_usage=False):
             store=False,
         )
     except APIStatusError as error:
-        detail = getattr(error, "message", "")
-        if not isinstance(detail, str) or not detail.strip():
-            detail = "계정과 모델 설정을 확인하세요."
-        raise SystemExit(f"API 요청 실패 (HTTP {error.status_code}): {detail}") from None
+        raise SystemExit(f"API 요청 실패 (HTTP {error.status_code}). 계정과 모델 설정을 확인하세요.") from None
     except APIConnectionError:
         raise SystemExit("API에 연결하지 못했습니다. 인터넷 연결을 확인하세요.") from None
 
