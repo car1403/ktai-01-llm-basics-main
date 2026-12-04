@@ -14,3 +14,7 @@ path = Path(__file__).resolve().parents[3] / "outputs/day-02-demo-practice.json"
 path.parent.mkdir(exist_ok=True)
 path.write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
 print("저장:", path, "/ 문의:", len(records), "건")
+
+saved_records = json.loads(path.read_text(encoding="utf-8"))
+print("불러온 내용:")
+print(json.dumps(saved_records, ensure_ascii=False, indent=2))
